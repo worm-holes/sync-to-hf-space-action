@@ -57,7 +57,7 @@ def main():
     space_sdk = _env("HF_SPACE_SDK", "static")
     source_dir = _env("HF_SOURCE_DIR", ".")
     commit_message = _env("HF_COMMIT_MESSAGE", "Sync from GitHub Actions")
-    delete_unlisted = _env("HF_DELETE_UNLISTED", "false").strip().lower() in (
+    delete_unlisted = _env("HF_DELETE_UNLISTED", "true").strip().lower() in (
         "1",
         "true",
         "yes",

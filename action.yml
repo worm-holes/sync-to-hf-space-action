@@ -27,9 +27,9 @@ inputs:
     required: false
     default: 'Sync from GitHub Actions'
   delete_unlisted:
-    description: "Set to 'true' to delete files in the Space that do not exist locally (mirror sync)"
+    description: "Set to 'false' to keep files in the Space that do not exist locally (mirror sync is on by default)"
     required: false
-    default: 'false'
+    default: 'true'
   ignore_patterns:
     description: 'Comma-separated glob patterns to exclude from the upload, e.g. "node_modules/,*.log". End a pattern with "/" to exclude a whole directory.'
     required: false

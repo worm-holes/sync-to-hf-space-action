@@ -7,7 +7,7 @@ A GitHub Action that syncs a GitHub repository to a [Hugging Face Space](https:/
 - Creates the Space automatically if it does not exist
 - Uploads the repository (or a subdirectory) to the Space
 - Skips the sync entirely (no empty commits) when there are no changes
-- Optional mirror mode that deletes remote files missing locally
+- Mirror sync by default: deletes Space files that are missing locally (opt out with `delete_unlisted: 'false'`)
 - Ignore patterns for folders, files or globs (`requirements.txt`, `README*` and `LICENSE*` are excluded by default)
 
 ## Usage
@@ -36,7 +36,7 @@ Then add `HF_TOKEN` to your repository secrets (Settings → Secrets and variabl
 
 The examples use `@main`, which works on a public repository without any tag or release. Pin a git tag (e.g. `v1`) or a commit SHA for stability — see [Releasing](#releasing).
 
-The action checks out the calling repository and, by default, syncs it to the Space `owner/repo-name` (assuming your Hugging Face username matches the GitHub owner). Set `space_id` explicitly if that is not the case.
+The action checks out the calling repository and, by default, mirror-syncs it to the Space `owner/repo-name` (assuming your Hugging Face username matches the GitHub owner). Set `space_id` explicitly if that is not the case.
 
 ## Inputs
 
@@ -47,10 +47,10 @@ The action checks out the calling repository and, by default, syncs it to the Sp
 | `space_sdk`       | No       | `static`                              | SDK for the Space: `gradio`, `streamlit`, `static` or `docker`                                                              |
 | `source_dir`      | No       | `.`                                   | Directory inside the calling repository to upload                                                                           |
 | `commit_message`  | No       | `Sync from GitHub Actions`            | Commit message for the sync commit on the Space                                                                             |
-| `delete_unlisted` | No       | `false`                               | Set to `true` to delete files in the Space that do not exist locally (mirror sync)                                          |
+| `delete_unlisted` | No       | `true`                                | Set to `false` to keep files in the Space that do not exist locally (mirror sync is on by default)                          |
 | `ignore_patterns` | No       |                                       | Extra comma-separated glob patterns to exclude, on top of the built-in defaults (`requirements.txt`, `README*`, `LICENSE*`) |
 
-Patterns are fnmatch-style and match against file paths, with `*` crossing directory boundaries. End a pattern with `/` to exclude a whole directory (e.g. `node_modules/`). The built-in defaults always apply. In mirror mode, ignored files are also removed from the Space if present.
+Patterns are fnmatch-style and match against file paths, with `*` crossing directory boundaries. End a pattern with `/` to exclude a whole directory (e.g. `node_modules/`). The built-in defaults always apply. With mirror sync (on by default), ignored files are also removed from the Space if present.
 
 ## Examples
 
@@ -75,14 +75,14 @@ Patterns are fnmatch-style and match against file paths, with `*` crossing direc
     source_dir: app
 ```
 
-**Mirror sync (Space becomes an exact copy of the repository):**
+**Keep remote-only files (disable mirror sync):**
 
 ```yaml
 - name: Sync to Hugging Face Space
   uses: worm-holes/sync-to-hf-space-action@main
   with:
     hf_token: ${{ secrets.HF_TOKEN }}
-    delete_unlisted: 'true'
+    delete_unlisted: 'false'
 ```
 
 **Exclude additional files and folders from the sync:**
@@ -105,7 +105,7 @@ Patterns are fnmatch-style and match against file paths, with `*` crossing direc
    - creates the Space if needed (`HfApi.create_repo`, `repo_type="space"`)
    - compares the local files with the Space and commits additions, updates and deletions in a single commit (`HfApi.create_commit`)
    - skips the sync entirely when nothing changed (no empty commits)
-   - optionally deletes remote files not present locally (mirror mode)
+   - deletes Space files not present locally (mirror sync, on by default)
 
 ## Development
 
@@ -125,7 +125,7 @@ HF_TOKEN=... HF_SPACE_ID=username/space-name python sync.py
 | `HF_SPACE_SDK`       | `static`                   | SDK for the Space                                                                                 |
 | `HF_SOURCE_DIR`      | `.`                        | Local directory to upload                                                                         |
 | `HF_COMMIT_MESSAGE`  | `Sync from GitHub Actions` | Commit message                                                                                    |
-| `HF_DELETE_UNLISTED` | `false`                    | `true` for mirror sync                                                                            |
+| `HF_DELETE_UNLISTED` | `true`                     | `false` to keep remote-only files                                                                 |
 | `HF_IGNORE_PATTERNS` |                            | Extra comma-separated glob patterns; built-in defaults: `requirements.txt`, `README*`, `LICENSE*` |
 
 ## Releasing

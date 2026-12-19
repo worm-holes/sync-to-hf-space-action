@@ -4,8 +4,12 @@
 import os
 import re
 import sys
+import fnmatch
 import traceback
-from huggingface_hub import HfApi
+from huggingface_hub import CommitInfo, CommitOperationAdd, CommitOperationDelete, HfApi
+
+# Never uploaded, in addition to any user-provided patterns.
+DEFAULT_IGNORE_PATTERNS = ["requirements.txt", "README.md", "LICENSE", ".git*"]
 
 
 def _env(name, default=None, required=False):
@@ -13,13 +17,38 @@ def _env(name, default=None, required=False):
     if required and not value:
         print(f"::error::Required environment variable '{name}' is not set.")
         sys.exit(1)
+
     return value
 
 
 def _split_patterns(raw):
     if not raw:
-        return None
+        return []
+
     return [p.strip() for p in re.split(r"[,\n]", raw) if p.strip()]
+
+
+def _is_ignored(path, patterns: list[str]):
+    for pattern in patterns:
+        pattern = pattern.replace("\\", "/")
+        if pattern.endswith("/"):
+            pattern += "*"  # same directory expansion as huggingface_hub
+        if fnmatch.fnmatchcase(path, pattern):
+            return True
+
+    return False
+
+
+def _local_files(source_dir, ignore_patterns):
+    files = []
+    for root, _, names in os.walk(source_dir):
+        for name in names:
+            full: str = os.path.join(root, name)
+            rel = os.path.relpath(full, source_dir).replace("\\", "/")
+            if not _is_ignored(rel, ignore_patterns):
+                files.append(rel)
+
+    return sorted(files)
 
 
 def main():
@@ -33,15 +62,16 @@ def main():
         "true",
         "yes",
     )
-    ignore_patterns = _split_patterns(_env("HF_IGNORE_PATTERNS", ""))
-
     source_dir = os.path.abspath(source_dir)
     if not os.path.isdir(source_dir):
         print(f"::error::Source directory not found: {source_dir}")
         sys.exit(1)
 
+    ignore_patterns = DEFAULT_IGNORE_PATTERNS + _split_patterns(
+        _env("HF_IGNORE_PATTERNS", "")
+    )
+    local_files = _local_files(source_dir, ignore_patterns)
     api = HfApi(token=token)
-
     print(f"Ensuring Space exists: {space_id} (sdk={space_sdk})")
     api.create_repo(
         repo_id=space_id,
@@ -49,21 +79,42 @@ def main():
         space_sdk=space_sdk,
         exist_ok=True,
     )
+    remote_files = set(api.list_repo_files(repo_id=space_id, repo_type="space"))
+    operations = [
+        CommitOperationAdd(
+            path_in_repo=rel, path_or_fileobj=os.path.join(source_dir, rel)
+        )
+        for rel in local_files
+    ]
+    if delete_unlisted:
+        operations += [
+            CommitOperationDelete(path_in_repo=rel)
+            for rel in sorted(remote_files - set(local_files))
+        ]
 
+    if not operations:
+        print("No files to sync after applying ignore patterns; skipping upload.")
+        return
+
+    head_before = api.repo_info(repo_id=space_id, repo_type="space").sha
+    print(f"Ignore patterns: {', '.join(ignore_patterns)}")
     print(
-        f"Uploading '{source_dir}' -> Space '{space_id}'"
-        f" (mirror sync: {delete_unlisted})"
+        f"Syncing '{source_dir}' -> Space '{space_id}' (mirror sync: {delete_unlisted})"
     )
-    if ignore_patterns:
-        print(f"Ignoring patterns: {', '.join(ignore_patterns)}")
-    commit = api.upload_folder(
-        folder_path=source_dir,
+    # create_commit drops no-op operations (files whose content already matches
+    # the remote) and returns the current head commit without creating an empty
+    # commit when nothing changed.
+    commit: CommitInfo = api.create_commit(
         repo_id=space_id,
         repo_type="space",
+        operations=operations,
         commit_message=commit_message,
-        ignore_patterns=ignore_patterns,
-        delete_patterns="*" if delete_unlisted else None,
     )
+    if commit.oid == head_before:
+        print(
+            f"No changes detected; skipped. Space: https://huggingface.co/spaces/{space_id}"
+        )
+        return
 
     print(
         f"Done. Space: https://huggingface.co/spaces/{space_id} (commit {commit.oid})"

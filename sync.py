@@ -53,7 +53,7 @@ def _local_files(source_dir, ignore_patterns):
 
 def main():
     token = _env("HF_TOKEN", required=True)
-    space_id = _env("HF_SPACE_ID", required=True)
+    space_id = _env("HF_SPACE_ID", os.getenv("GITHUB_REPOSITORY"))
     space_sdk = _env("HF_SPACE_SDK", "static")
     source_dir = _env("HF_SOURCE_DIR", ".")
     commit_message = _env("HF_COMMIT_MESSAGE", "Sync from GitHub Actions")

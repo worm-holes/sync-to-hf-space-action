@@ -87,9 +87,12 @@ def main():
         for rel in local_files
     ]
     if delete_unlisted:
+        # Files matching the ignore patterns are protected: never uploaded and
+        # never deleted from the Space (e.g. its README.md or .gitattributes).
+        protected = {rel for rel in remote_files if _is_ignored(rel, ignore_patterns)}
         operations += [
             CommitOperationDelete(path_in_repo=rel)
-            for rel in sorted(remote_files - set(local_files))
+            for rel in sorted(remote_files - set(local_files) - protected)
         ]
 
     if not operations:

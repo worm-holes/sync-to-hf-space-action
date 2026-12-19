@@ -8,7 +8,8 @@ A GitHub Action that syncs a GitHub repository to a [Hugging Face Space](https:/
 - Uploads the repository (or a subdirectory) to the Space
 - Skips the sync entirely (no empty commits) when there are no changes
 - Mirror sync by default: deletes Space files that are missing locally (opt out with `delete_unlisted: 'false'`)
-- Ignore patterns for folders, files or globs (`requirements.txt`, `README*` and `LICENSE*` are excluded by default)
+- Ignore patterns for folders, files or globs (`README.md`, `LICENSE`, `requirements.txt`, `.git*` by default)
+- Ignored files are protected: never uploaded, and never deleted from the Space (even in mirror sync)
 
 ## Usage
 
@@ -40,17 +41,17 @@ The action checks out the calling repository and, by default, mirror-syncs it to
 
 ## Inputs
 
-| Input             | Required | Default                               | Description                                                                                                                 |
-| ----------------- | -------- | ------------------------------------- | --------------------------------------------------------------------------------------------------------------------------- |
-| `hf_token`        | Yes      |                                       | Hugging Face API token with write access to the target Space                                                                |
-| `space_id`        | No       | The calling repository (`owner/name`) | Target Space, e.g. `username/my-space`                                                                                      |
-| `space_sdk`       | No       | `static`                              | SDK for the Space: `gradio`, `streamlit`, `static` or `docker`                                                              |
-| `source_dir`      | No       | `.`                                   | Directory inside the calling repository to upload                                                                           |
-| `commit_message`  | No       | `Sync from GitHub Actions`            | Commit message for the sync commit on the Space                                                                             |
-| `delete_unlisted` | No       | `true`                                | Set to `false` to keep files in the Space that do not exist locally (mirror sync is on by default)                          |
-| `ignore_patterns` | No       |                                       | Extra comma-separated glob patterns to exclude, on top of the built-in defaults (`requirements.txt`, `README*`, `LICENSE*`) |
+| Input             | Required | Default                               | Description                                                                                                                           |
+| ----------------- | -------- | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
+| `hf_token`        | Yes      |                                       | Hugging Face API token with write access to the target Space                                                                          |
+| `space_id`        | No       | The calling repository (`owner/name`) | Target Space, e.g. `username/my-space`                                                                                                |
+| `space_sdk`       | No       | `static`                              | SDK for the Space: `gradio`, `streamlit`, `static` or `docker`                                                                        |
+| `source_dir`      | No       | `.`                                   | Directory inside the calling repository to upload                                                                                     |
+| `commit_message`  | No       | `Sync from GitHub Actions`            | Commit message for the sync commit on the Space                                                                                       |
+| `delete_unlisted` | No       | `true`                                | Set to `false` to keep files in the Space that do not exist locally (mirror sync is on by default)                                    |
+| `ignore_patterns` | No       |                                       | Extra comma-separated glob patterns to exclude, on top of the built-in defaults (`README.md`, `LICENSE`, `requirements.txt`, `.git*`) |
 
-Patterns are fnmatch-style and match against file paths, with `*` crossing directory boundaries. End a pattern with `/` to exclude a whole directory (e.g. `node_modules/`). The built-in defaults always apply. With mirror sync (on by default), ignored files are also removed from the Space if present.
+Patterns are fnmatch-style and match against file paths, with `*` crossing directory boundaries. End a pattern with `/` to exclude a whole directory (e.g. `node_modules/`). The built-in defaults always apply. Files matching any pattern are protected: they are never uploaded and, in mirror sync, never deleted from the Space.
 
 ## Examples
 
@@ -105,7 +106,7 @@ Patterns are fnmatch-style and match against file paths, with `*` crossing direc
    - creates the Space if needed (`HfApi.create_repo`, `repo_type="space"`)
    - compares the local files with the Space and commits additions, updates and deletions in a single commit (`HfApi.create_commit`)
    - skips the sync entirely when nothing changed (no empty commits)
-   - deletes Space files not present locally (mirror sync, on by default)
+   - deletes Space files not present locally (mirror sync, on by default), except files matching the ignore patterns
 
 ## Development
 
@@ -118,15 +119,15 @@ HF_TOKEN=... HF_SPACE_ID=username/space-name python sync.py
 
 `sync.py` is configured via environment variables, which also makes it usable outside GitHub Actions:
 
-| Variable             | Default                    | Description                                                                                       |
-| -------------------- | -------------------------- | ------------------------------------------------------------------------------------------------- |
-| `HF_TOKEN`           | (required)                 | Hugging Face API token                                                                            |
-| `HF_SPACE_ID`        | (required)                 | Target Space, e.g. `username/space-name`                                                          |
-| `HF_SPACE_SDK`       | `static`                   | SDK for the Space                                                                                 |
-| `HF_SOURCE_DIR`      | `.`                        | Local directory to upload                                                                         |
-| `HF_COMMIT_MESSAGE`  | `Sync from GitHub Actions` | Commit message                                                                                    |
-| `HF_DELETE_UNLISTED` | `true`                     | `false` to keep remote-only files                                                                 |
-| `HF_IGNORE_PATTERNS` |                            | Extra comma-separated glob patterns; built-in defaults: `requirements.txt`, `README*`, `LICENSE*` |
+| Variable             | Default                    | Description                                                                                                 |
+| -------------------- | -------------------------- | ----------------------------------------------------------------------------------------------------------- |
+| `HF_TOKEN`           | (required)                 | Hugging Face API token                                                                                      |
+| `HF_SPACE_ID`        | `$GITHUB_REPOSITORY`       | Target Space, e.g. `username/space-name`                                                                    |
+| `HF_SPACE_SDK`       | `static`                   | SDK for the Space                                                                                           |
+| `HF_SOURCE_DIR`      | `.`                        | Local directory to upload                                                                                   |
+| `HF_COMMIT_MESSAGE`  | `Sync from GitHub Actions` | Commit message                                                                                              |
+| `HF_DELETE_UNLISTED` | `true`                     | `false` to keep remote-only files                                                                           |
+| `HF_IGNORE_PATTERNS` |                            | Extra comma-separated glob patterns; built-in defaults: `README.md`, `LICENSE`, `requirements.txt`, `.git*` |
 
 ## Releasing
 

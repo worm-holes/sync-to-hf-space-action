@@ -2,6 +2,7 @@
 """Sync a local directory to a Hugging Face Space using huggingface_hub."""
 
 import os
+import re
 import sys
 import traceback
 from huggingface_hub import HfApi
@@ -15,6 +16,12 @@ def _env(name, default=None, required=False):
     return value
 
 
+def _split_patterns(raw):
+    if not raw:
+        return None
+    return [p.strip() for p in re.split(r"[,\n]", raw) if p.strip()]
+
+
 def main():
     token = _env("HF_TOKEN", required=True)
     space_id = _env("HF_SPACE_ID", required=True)
@@ -26,6 +33,7 @@ def main():
         "true",
         "yes",
     )
+    ignore_patterns = _split_patterns(_env("HF_IGNORE_PATTERNS", ""))
 
     source_dir = os.path.abspath(source_dir)
     if not os.path.isdir(source_dir):
@@ -46,11 +54,14 @@ def main():
         f"Uploading '{source_dir}' -> Space '{space_id}'"
         f" (mirror sync: {delete_unlisted})"
     )
+    if ignore_patterns:
+        print(f"Ignoring patterns: {', '.join(ignore_patterns)}")
     commit = api.upload_folder(
         folder_path=source_dir,
         repo_id=space_id,
         repo_type="space",
         commit_message=commit_message,
+        ignore_patterns=ignore_patterns,
         delete_patterns="*" if delete_unlisted else None,
     )
 

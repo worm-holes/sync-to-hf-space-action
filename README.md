@@ -7,6 +7,7 @@ A GitHub Action that syncs a GitHub repository to a [Hugging Face Space](https:/
 - Creates the Space automatically if it does not exist
 - Uploads the repository (or a subdirectory) to the Space
 - Optional mirror mode that deletes remote files missing locally
+- Optional ignore patterns to exclude folders, files or globs from the upload
 
 ## Usage
 
@@ -36,14 +37,17 @@ The action checks out the calling repository and, by default, syncs it to the Sp
 
 ## Inputs
 
-| Input             | Required | Default                               | Description                                                                        |
-| ----------------- | -------- | ------------------------------------- | ---------------------------------------------------------------------------------- |
-| `hf_token`        | Yes      |                                       | Hugging Face API token with write access to the target Space                       |
-| `space_id`        | No       | The calling repository (`owner/name`) | Target Space, e.g. `username/my-space`                                             |
-| `space_sdk`       | No       | `static`                              | SDK for the Space: `gradio`, `streamlit`, `static` or `docker`                     |
-| `source_dir`      | No       | `.`                                   | Directory inside the calling repository to upload                                  |
-| `commit_message`  | No       | `Sync from GitHub Actions`            | Commit message for the sync commit on the Space                                    |
-| `delete_unlisted` | No       | `false`                               | Set to `true` to delete files in the Space that do not exist locally (mirror sync) |
+| Input             | Required | Default                               | Description                                                                          |
+| ----------------- | -------- | ------------------------------------- | ------------------------------------------------------------------------------------ |
+| `hf_token`        | Yes      |                                       | Hugging Face API token with write access to the target Space                         |
+| `space_id`        | No       | The calling repository (`owner/name`) | Target Space, e.g. `username/my-space`                                               |
+| `space_sdk`       | No       | `static`                              | SDK for the Space: `gradio`, `streamlit`, `static` or `docker`                       |
+| `source_dir`      | No       | `.`                                   | Directory inside the calling repository to upload                                    |
+| `commit_message`  | No       | `Sync from GitHub Actions`            | Commit message for the sync commit on the Space                                      |
+| `delete_unlisted` | No       | `false`                               | Set to `true` to delete files in the Space that do not exist locally (mirror sync)   |
+| `ignore_patterns` | No       |                                       | Comma-separated glob patterns to exclude from the upload, e.g. `node_modules/,*.log` |
+
+Patterns are fnmatch-style and match against file paths, with `*` crossing directory boundaries. End a pattern with `/` to exclude a whole directory (e.g. `node_modules/`). In mirror mode, ignored files are also removed from the Space if present.
 
 ## Examples
 
@@ -78,6 +82,16 @@ The action checks out the calling repository and, by default, syncs it to the Sp
     delete_unlisted: 'true'
 ```
 
+**Exclude files and folders from the sync:**
+
+```yaml
+- name: Sync to Hugging Face Space
+  uses: worm-holes/sync-to-hf-space-action@v1
+  with:
+    hf_token: ${{ secrets.HF_TOKEN }}
+    ignore_patterns: node_modules/,*.log,tests/
+```
+
 ## How it works
 
 `action.yml` defines a composite action that:
@@ -108,6 +122,7 @@ HF_TOKEN=... HF_SPACE_ID=username/space-name python sync.py
 | `HF_SOURCE_DIR`      | `.`                        | Local directory to upload                |
 | `HF_COMMIT_MESSAGE`  | `Sync from GitHub Actions` | Commit message                           |
 | `HF_DELETE_UNLISTED` | `false`                    | `true` for mirror sync                   |
+| `HF_IGNORE_PATTERNS` |                            | Comma-separated glob patterns to exclude |
 
 ## Releasing
 

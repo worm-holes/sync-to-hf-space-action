@@ -30,6 +30,10 @@ inputs:
     description: "Set to 'true' to delete files in the Space that do not exist locally (mirror sync)"
     required: false
     default: 'false'
+  ignore_patterns:
+    description: 'Comma-separated glob patterns to exclude from the upload, e.g. "node_modules/,*.log". End a pattern with "/" to exclude a whole directory.'
+    required: false
+    default: ''
 
 runs:
   using: 'composite'
@@ -56,3 +60,4 @@ runs:
         HF_SOURCE_DIR: ${{ inputs.source_dir }}
         HF_COMMIT_MESSAGE: ${{ inputs.commit_message }}
         HF_DELETE_UNLISTED: ${{ inputs.delete_unlisted }}
+        HF_IGNORE_PATTERNS: ${{ inputs.ignore_patterns }}

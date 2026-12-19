@@ -27,14 +27,14 @@ jobs:
     runs-on: ubuntu-latest
     steps:
       - name: Sync to Hugging Face Space
-        uses: worm-holes/sync-to-hf-space-action@v1
+        uses: worm-holes/sync-to-hf-space-action@main
         with:
           hf_token: ${{ secrets.HF_TOKEN }}
 ```
 
 Then add `HF_TOKEN` to your repository secrets (Settings → Secrets and variables → Actions). The token needs **write access to Spaces**.
 
-`@v1` requires a git tag. On a public repository you can use `@main` (or pin a commit SHA) without any tag or release — see [Releasing](#releasing).
+The examples use `@main`, which works on a public repository without any tag or release. Pin a git tag (e.g. `v1`) or a commit SHA for stability — see [Releasing](#releasing).
 
 The action checks out the calling repository and, by default, syncs it to the Space `owner/repo-name` (assuming your Hugging Face username matches the GitHub owner). Set `space_id` explicitly if that is not the case.
 
@@ -58,7 +58,7 @@ Patterns are fnmatch-style and match against file paths, with `*` crossing direc
 
 ```yaml
 - name: Sync to Hugging Face Space
-  uses: worm-holes/sync-to-hf-space-action@v1
+  uses: worm-holes/sync-to-hf-space-action@main
   with:
     hf_token: ${{ secrets.HF_TOKEN }}
     space_id: my-username/my-streamlit-app
@@ -69,7 +69,7 @@ Patterns are fnmatch-style and match against file paths, with `*` crossing direc
 
 ```yaml
 - name: Sync to Hugging Face Space
-  uses: worm-holes/sync-to-hf-space-action@v1
+  uses: worm-holes/sync-to-hf-space-action@main
   with:
     hf_token: ${{ secrets.HF_TOKEN }}
     source_dir: app
@@ -79,7 +79,7 @@ Patterns are fnmatch-style and match against file paths, with `*` crossing direc
 
 ```yaml
 - name: Sync to Hugging Face Space
-  uses: worm-holes/sync-to-hf-space-action@v1
+  uses: worm-holes/sync-to-hf-space-action@main
   with:
     hf_token: ${{ secrets.HF_TOKEN }}
     delete_unlisted: 'true'
@@ -89,7 +89,7 @@ Patterns are fnmatch-style and match against file paths, with `*` crossing direc
 
 ```yaml
 - name: Sync to Hugging Face Space
-  uses: worm-holes/sync-to-hf-space-action@v1
+  uses: worm-holes/sync-to-hf-space-action@main
   with:
     hf_token: ${{ secrets.HF_TOKEN }}
     ignore_patterns: node_modules/,*.log,tests/

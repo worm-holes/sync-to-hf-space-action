@@ -1,50 +1,50 @@
-name: 'Sync to Hugging Face Space'
-description: 'Sync a GitHub repository to a Hugging Face Space'
-author: 'worm-holes'
+name: "Sync to Hugging Face Space"
+description: "Sync a GitHub repository to a Hugging Face Space"
+author: "worm-holes"
 
 branding:
-  icon: 'upload-cloud'
-  color: 'orange'
+  icon: "upload-cloud"
+  color: "orange"
 
 inputs:
   hf_token:
-    description: 'Hugging Face API token with write access to the target Space'
+    description: "Hugging Face API token with write access to the target Space"
     required: true
   space_id:
     description: 'Target Hugging Face Space, e.g. "username/space-name". Defaults to the calling GitHub repository (owner/name).'
     required: false
     default: ${{ github.repository }}
   space_sdk:
-    description: 'SDK for the Space: gradio, streamlit, static or docker'
+    description: "SDK for the Space: gradio, streamlit, static or docker"
     required: false
-    default: 'static'
+    default: "static"
   source_dir:
-    description: 'Directory inside the calling repository to upload'
+    description: "Directory inside the calling repository to upload"
     required: false
-    default: '.'
+    default: "."
   commit_message:
-    description: 'Commit message for the sync commit on the Space'
+    description: "Commit message for the sync commit on the Space"
     required: false
-    default: 'Sync from GitHub Actions'
+    default: "Sync from GitHub Actions"
   delete_unlisted:
     description: "Set to 'false' to keep files in the Space that do not exist locally (mirror sync is on by default)"
     required: false
-    default: 'true'
+    default: "true"
   ignore_patterns:
     description: 'Comma-separated glob patterns to exclude from the upload, e.g. "node_modules/,*.log". End a pattern with "/" to exclude a whole directory.'
     required: false
-    default: ''
+    default: ""
 
 runs:
-  using: 'composite'
+  using: "composite"
   steps:
     - name: Checkout repository
-      uses: actions/checkout@v4
+      uses: actions/checkout@v5
 
     - name: Set up Python
-      uses: actions/setup-python@v5
+      uses: actions/setup-python@v6
       with:
-        python-version: '3.x'
+        python-version: "3.x"
 
     - name: Install huggingface_hub
       shell: bash

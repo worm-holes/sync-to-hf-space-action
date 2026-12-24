@@ -46,13 +46,13 @@ The action checks out the calling repository and, by default, mirror-syncs it to
 | Input             | Required | Default                               | Description                                                                                                                           |
 | ----------------- | -------- | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
 | `hf_token`        | Yes      |                                       | Hugging Face API token with write access to the target repo                                                                           |
-| `repo_type`       | Yes      |                                       | Target repo type: `space`, `dataset` or `model`                                                                                       |
+| `repo_type`       | No       | `space`                               | Target repo type: `space`, `dataset` or `model`                                                                                       |
 | `repo_id`         | No       | The calling repository (`owner/name`) | Target repo, e.g. `username/my-space`                                                                                                 |
 | `space_sdk`       | No       | `static`                              | SDK for the Space (ignored unless `repo_type` is `space`): `gradio`, `streamlit`, `static` or `docker`                                |
 | `source_dir`      | No       | `.`                                   | Directory inside the calling repository to upload                                                                                     |
 | `commit_message`  | No       | `Sync from GitHub Actions`            | Commit message for the sync commit on the target repo                                                                                 |
 | `delete_unlisted` | No       | `true`                                | Set to `false` to keep files in the target repo that do not exist locally (mirror sync is on by default)                              |
-| `ignore_patterns` | No       |                                       | Extra comma-separated glob patterns to exclude, on top of the built-in defaults (`README.md`, `LICENSE`, `requirements.txt`, `.git*`) |
+| `exclude`         | No       |                                       | Extra comma-separated glob patterns to exclude, on top of the built-in defaults (`README.md`, `LICENSE`, `requirements.txt`, `.git*`) |
 
 Patterns are fnmatch-style and match against file paths, with `*` crossing directory boundaries. End a pattern with `/` to exclude a whole directory (e.g. `node_modules/`). The built-in defaults always apply. Files matching any pattern are protected: they are never uploaded and, in mirror sync, never deleted from the remote repo.
 
@@ -122,7 +122,7 @@ Patterns are fnmatch-style and match against file paths, with `*` crossing direc
   with:
     hf_token: ${{ secrets.HF_TOKEN }}
     repo_type: space
-    ignore_patterns: node_modules/,*.log,tests/
+    exclude: node_modules/,*.log,tests/
 ```
 
 ## How it works

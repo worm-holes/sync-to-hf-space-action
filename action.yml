@@ -12,7 +12,8 @@ inputs:
     required: true
   repo_type:
     description: "Target repo type on Hugging Face: space, dataset or model"
-    required: true
+    required: false
+    default: "space"
   repo_id:
     description: 'Target repo, e.g. "username/my-space". Defaults to the calling GitHub repository (owner/name).'
     required: false

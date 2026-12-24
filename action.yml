@@ -7,7 +7,7 @@ branding:
   color: "orange"
 
 inputs:
-  hf_token:
+  token:
     description: "Hugging Face API token with write access to the target repo"
     required: true
   repo_type:
@@ -22,11 +22,11 @@ inputs:
     description: "SDK for the Space (only used when repo_type is space): gradio, streamlit, static or docker"
     required: false
     default: "static"
-  source_dir:
+  src_dir:
     description: "Directory inside the calling repository to upload"
     required: false
     default: "."
-  commit_message:
+  commit_msg:
     description: "Commit message for the sync commit on the target repo"
     required: false
     default: "Sync from GitHub Actions"
@@ -58,11 +58,11 @@ runs:
       shell: bash
       run: python "${{ github.action_path }}/sync.py"
       env:
-        HF_TOKEN: ${{ inputs.hf_token }}
+        HF_TOKEN: ${{ inputs.token }}
         HF_REPO_TYPE: ${{ inputs.repo_type }}
         HF_REPO_ID: ${{ inputs.repo_id }}
         HF_SPACE_SDK: ${{ inputs.space_sdk }}
-        HF_SOURCE_DIR: ${{ inputs.source_dir }}
-        HF_COMMIT_MESSAGE: ${{ inputs.commit_message }}
+        HF_SOURCE_DIR: ${{ inputs.src_dir }}
+        HF_COMMIT_MESSAGE: ${{ inputs.commit_msg }}
         HF_DELETE_UNLISTED: ${{ inputs.delete_unlisted }}
         HF_IGNORE_PATTERNS: ${{ inputs.exclude }}

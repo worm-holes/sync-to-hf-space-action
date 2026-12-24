@@ -31,7 +31,7 @@ jobs:
       - name: Sync to Hugging Face
         uses: worm-holes/sync-to-hf-action@main
         with:
-          hf_token: ${{ secrets.HF_TOKEN }}
+          token: ${{ secrets.HF_TOKEN }}
           repo_type: space
 ```
 
@@ -45,12 +45,12 @@ The action checks out the calling repository and, by default, mirror-syncs it to
 
 | Input             | Required | Default                               | Description                                                                                                                           |
 | ----------------- | -------- | ------------------------------------- | ------------------------------------------------------------------------------------------------------------------------------------- |
-| `hf_token`        | Yes      |                                       | Hugging Face API token with write access to the target repo                                                                           |
+| `token`           | Yes      |                                       | Hugging Face API token with write access to the target repo                                                                           |
 | `repo_type`       | No       | `space`                               | Target repo type: `space`, `dataset` or `model`                                                                                       |
 | `repo_id`         | No       | The calling repository (`owner/name`) | Target repo, e.g. `username/my-space`                                                                                                 |
 | `space_sdk`       | No       | `static`                              | SDK for the Space (ignored unless `repo_type` is `space`): `gradio`, `streamlit`, `static` or `docker`                                |
-| `source_dir`      | No       | `.`                                   | Directory inside the calling repository to upload                                                                                     |
-| `commit_message`  | No       | `Sync from GitHub Actions`            | Commit message for the sync commit on the target repo                                                                                 |
+| `src_dir`         | No       | `.`                                   | Directory inside the calling repository to upload                                                                                     |
+| `commit_msg`      | No       | `Sync from GitHub Actions`            | Commit message for the sync commit on the target repo                                                                                 |
 | `delete_unlisted` | No       | `true`                                | Set to `false` to keep files in the target repo that do not exist locally (mirror sync is on by default)                              |
 | `exclude`         | No       |                                       | Extra comma-separated glob patterns to exclude, on top of the built-in defaults (`README.md`, `LICENSE`, `requirements.txt`, `.git*`) |
 
@@ -64,7 +64,7 @@ Patterns are fnmatch-style and match against file paths, with `*` crossing direc
 - name: Sync to Hugging Face
   uses: worm-holes/sync-to-hf-action@main
   with:
-    hf_token: ${{ secrets.HF_TOKEN }}
+    token: ${{ secrets.HF_TOKEN }}
     repo_type: space
     repo_id: my-username/my-streamlit-app
     space_sdk: streamlit
@@ -76,7 +76,7 @@ Patterns are fnmatch-style and match against file paths, with `*` crossing direc
 - name: Sync to Hugging Face
   uses: worm-holes/sync-to-hf-action@main
   with:
-    hf_token: ${{ secrets.HF_TOKEN }}
+    token: ${{ secrets.HF_TOKEN }}
     repo_type: dataset
     repo_id: my-username/my-dataset
 ```
@@ -87,7 +87,7 @@ Patterns are fnmatch-style and match against file paths, with `*` crossing direc
 - name: Sync to Hugging Face
   uses: worm-holes/sync-to-hf-action@main
   with:
-    hf_token: ${{ secrets.HF_TOKEN }}
+    token: ${{ secrets.HF_TOKEN }}
     repo_type: model
     repo_id: my-username/my-model
 ```
@@ -98,9 +98,9 @@ Patterns are fnmatch-style and match against file paths, with `*` crossing direc
 - name: Sync to Hugging Face
   uses: worm-holes/sync-to-hf-action@main
   with:
-    hf_token: ${{ secrets.HF_TOKEN }}
+    token: ${{ secrets.HF_TOKEN }}
     repo_type: space
-    source_dir: app
+    src_dir: app
 ```
 
 **Keep remote-only files (disable mirror sync):**
@@ -109,7 +109,7 @@ Patterns are fnmatch-style and match against file paths, with `*` crossing direc
 - name: Sync to Hugging Face
   uses: worm-holes/sync-to-hf-action@main
   with:
-    hf_token: ${{ secrets.HF_TOKEN }}
+    token: ${{ secrets.HF_TOKEN }}
     repo_type: space
     delete_unlisted: 'false'
 ```
@@ -120,7 +120,7 @@ Patterns are fnmatch-style and match against file paths, with `*` crossing direc
 - name: Sync to Hugging Face
   uses: worm-holes/sync-to-hf-action@main
   with:
-    hf_token: ${{ secrets.HF_TOKEN }}
+    token: ${{ secrets.HF_TOKEN }}
     repo_type: space
     exclude: node_modules/,*.log,tests/
 ```

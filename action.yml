@@ -1,5 +1,5 @@
-name: "Sync to Hugging Face Space"
-description: "Sync a GitHub repository to a Hugging Face Space"
+name: "Sync to Hugging Face"
+description: "Sync a GitHub repository to Hugging Face (Space, Dataset or Model)"
 author: "worm-holes"
 
 branding:
@@ -8,14 +8,17 @@ branding:
 
 inputs:
   hf_token:
-    description: "Hugging Face API token with write access to the target Space"
+    description: "Hugging Face API token with write access to the target repo"
     required: true
-  space_id:
-    description: 'Target Hugging Face Space, e.g. "username/space-name". Defaults to the calling GitHub repository (owner/name).'
+  repo_type:
+    description: "Target repo type on Hugging Face: space, dataset or model"
+    required: true
+  repo_id:
+    description: 'Target repo, e.g. "username/my-space". Defaults to the calling GitHub repository (owner/name).'
     required: false
     default: ${{ github.repository }}
   space_sdk:
-    description: "SDK for the Space: gradio, streamlit, static or docker"
+    description: "SDK for the Space (only used when repo_type is space): gradio, streamlit, static or docker"
     required: false
     default: "static"
   source_dir:
@@ -23,11 +26,11 @@ inputs:
     required: false
     default: "."
   commit_message:
-    description: "Commit message for the sync commit on the Space"
+    description: "Commit message for the sync commit on the target repo"
     required: false
     default: "Sync from GitHub Actions"
   delete_unlisted:
-    description: "Set to 'false' to keep files in the Space that do not exist locally (mirror sync is on by default)"
+    description: "Set to 'false' to keep files in the target repo that do not exist locally (mirror sync is on by default)"
     required: false
     default: "true"
   ignore_patterns:
@@ -50,12 +53,13 @@ runs:
       shell: bash
       run: pip install -r "${{ github.action_path }}/requirements.txt"
 
-    - name: Sync to Hugging Face Space
+    - name: Sync to Hugging Face
       shell: bash
       run: python "${{ github.action_path }}/sync.py"
       env:
         HF_TOKEN: ${{ inputs.hf_token }}
-        HF_SPACE_ID: ${{ inputs.space_id }}
+        HF_REPO_TYPE: ${{ inputs.repo_type }}
+        HF_REPO_ID: ${{ inputs.repo_id }}
         HF_SPACE_SDK: ${{ inputs.space_sdk }}
         HF_SOURCE_DIR: ${{ inputs.source_dir }}
         HF_COMMIT_MESSAGE: ${{ inputs.commit_message }}

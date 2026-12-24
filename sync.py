@@ -1,15 +1,18 @@
 #!/usr/bin/env python3
-"""Sync a local directory to a Hugging Face Space using huggingface_hub."""
+"""Sync a local directory to a Hugging Face repo (Space, Dataset or Model)."""
 
 import os
 import re
 import sys
 import fnmatch
 import traceback
+
 from huggingface_hub import CommitInfo, CommitOperationAdd, CommitOperationDelete, HfApi
 
-# Never uploaded, in addition to any user-provided patterns.
-DEFAULT_IGNORE_PATTERNS = ["requirements.txt", "README.md", "LICENSE", ".git*"]
+# Never uploaded nor deleted, in addition to any user-provided patterns.
+DEFAULT_IGNORE_PATTERNS = ["README.md", "LICENSE", "requirements.txt", ".git*"]
+
+REPO_TYPES = ("space", "dataset", "model")
 
 
 def _env(name, default=None, required=False):
@@ -51,9 +54,19 @@ def _local_files(source_dir, ignore_patterns):
     return sorted(files)
 
 
+def _repo_url(repo_type, repo_id):
+    if repo_type == "space":
+        return f"https://huggingface.co/spaces/{repo_id}"
+    if repo_type == "dataset":
+        return f"https://huggingface.co/datasets/{repo_id}"
+
+    return f"https://huggingface.co/{repo_id}"
+
+
 def main():
     token = _env("HF_TOKEN", required=True)
-    space_id = _env("HF_SPACE_ID", os.getenv("GITHUB_REPOSITORY"))
+    repo_id = _env("HF_REPO_ID", os.getenv("GITHUB_REPOSITORY"))
+    repo_type = _env("HF_REPO_TYPE", required=True)
     space_sdk = _env("HF_SPACE_SDK", "static")
     source_dir = _env("HF_SOURCE_DIR", ".")
     commit_message = _env("HF_COMMIT_MESSAGE", "Sync from GitHub Actions")
@@ -62,6 +75,17 @@ def main():
         "true",
         "yes",
     )
+
+    if not repo_id:
+        print("::error::Required environment variable 'HF_REPO_ID' is not set.")
+        sys.exit(1)
+
+    if repo_type not in REPO_TYPES:
+        print(
+            f"::error::Invalid repo_type '{repo_type}'; must be one of {', '.join(REPO_TYPES)}."
+        )
+        sys.exit(1)
+
     source_dir = os.path.abspath(source_dir)
     if not os.path.isdir(source_dir):
         print(f"::error::Source directory not found: {source_dir}")
@@ -72,14 +96,15 @@ def main():
     )
     local_files = _local_files(source_dir, ignore_patterns)
     api = HfApi(token=token)
-    print(f"Ensuring Space exists: {space_id} (sdk={space_sdk})")
-    api.create_repo(
-        repo_id=space_id,
-        repo_type="space",
-        space_sdk=space_sdk,
-        exist_ok=True,
-    )
-    remote_files = set(api.list_repo_files(repo_id=space_id, repo_type="space"))
+
+    sdk_info = f" (sdk={space_sdk})" if repo_type == "space" else ""
+    print(f"Ensuring {repo_type} repo exists: {repo_id}{sdk_info}")
+    create_kwargs = {"repo_id": repo_id, "repo_type": repo_type, "exist_ok": True}
+    if repo_type == "space":
+        create_kwargs["space_sdk"] = space_sdk
+    api.create_repo(**create_kwargs)
+
+    remote_files = set(api.list_repo_files(repo_id=repo_id, repo_type=repo_type))
     operations = [
         CommitOperationAdd(
             path_in_repo=rel, path_or_fileobj=os.path.join(source_dir, rel)
@@ -88,7 +113,7 @@ def main():
     ]
     if delete_unlisted:
         # Files matching the ignore patterns are protected: never uploaded and
-        # never deleted from the Space (e.g. its README.md or .gitattributes).
+        # never deleted from the remote repo (e.g. its README.md or .gitattributes).
         protected = {rel for rel in remote_files if _is_ignored(rel, ignore_patterns)}
         operations += [
             CommitOperationDelete(path_in_repo=rel)
@@ -99,29 +124,26 @@ def main():
         print("No files to sync after applying ignore patterns; skipping upload.")
         return
 
-    head_before = api.repo_info(repo_id=space_id, repo_type="space").sha
+    head_before = api.repo_info(repo_id=repo_id, repo_type=repo_type).sha
     print(f"Ignore patterns: {', '.join(ignore_patterns)}")
     print(
-        f"Syncing '{source_dir}' -> Space '{space_id}' (mirror sync: {delete_unlisted})"
+        f"Syncing '{source_dir}' -> {repo_type} '{repo_id}' (mirror sync: {delete_unlisted})"
     )
     # create_commit drops no-op operations (files whose content already matches
     # the remote) and returns the current head commit without creating an empty
     # commit when nothing changed.
     commit: CommitInfo = api.create_commit(
-        repo_id=space_id,
-        repo_type="space",
+        repo_id=repo_id,
+        repo_type=repo_type,
         operations=operations,
         commit_message=commit_message,
     )
+    url = _repo_url(repo_type, repo_id)
     if commit.oid == head_before:
-        print(
-            f"No changes detected; skipped. Space: https://huggingface.co/spaces/{space_id}"
-        )
+        print(f"No changes detected; skipped. {repo_type} repo: {url}")
         return
 
-    print(
-        f"Done. Space: https://huggingface.co/spaces/{space_id} (commit {commit.oid})"
-    )
+    print(f"Done. {repo_type} repo: {url} (commit {commit.oid})")
 
 
 if __name__ == "__main__":
